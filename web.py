@@ -15,6 +15,8 @@ running = False;
 
 config = util.getConfig();
 
+sessionTokens = {};
+
 hostName   = config["Web"]["host"];
 serverPort = int(config["Web"]["port"]);
 
@@ -56,14 +58,6 @@ class MyServer(BaseHTTPRequestHandler):
         try : 
             
             endpoint = self.path.split("?")[0];
-            
-            if (self.path == "/") :
-                
-                self.send_response(301);
-                self.send_header('Location',f'http://{hostName}/verify');
-                self.end_headers();
-                
-                return;
                 
             if (endpoint in getHandlers) :
                 getHandlers[endpoint](self);
@@ -163,33 +157,9 @@ def serveSite(c) :
     parsedUrl = urlparse(c.path);
     query = parse_qs(parsedUrl.query);
     
-    if (not 'sessionToken' in query) : 
-        
-        c.send_response(301);
-        c.send_header('Location',redirect);
-        c.end_headers();
-        
-        return;
-        
-    sessionToken = query['sessionToken'][0]
-        
-    if (c.client_address[0] not in sessionTokens) :
-        
-        c.send_response(301);
-        c.send_header('Location',redirect);
-        c.end_headers();
-        
-        return;
-        
-    if (sessionToken != sessionTokens[c.client_address[0]]) :
-        
-        c.send_response(301);
-        c.send_header('Location',redirect);
-        c.end_headers();
-        
-        return;
+    site = open(os.path.join(here,"src/index.html"), 'rb').read();
     
-    site = open(os.path.join(here,"app/editor.html"), 'rb').read();
+    print(site);
     
     sessionTokens[c.client_address[0]] = util.genKey(20);
     
@@ -199,7 +169,7 @@ def serveSite(c) :
     
     c.wfile.write(site);
     
-addGetHandler(serveSite, "/home");
+addGetHandler(serveSite, "/");
 
 def run() :  
     running = True;
